@@ -1,6 +1,10 @@
 name: "ODIN"
 
 platforms:
+    armv7-android:
+        context:
+            # The API 21 shared library is linked by scripts/build_android_armv7.sh.
+            excludeLibs: ["odin_static", "odin_crypto_static"]
     osx:
         context:
             frameworks: ["Security"]

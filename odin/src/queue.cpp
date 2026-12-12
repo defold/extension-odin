@@ -1,30 +1,31 @@
 #include "queue.h"
 
-#include <dmsdk/sdk.h>
+struct MessageQueue
+{
+    dmArray<RpcMessage> m_Messages;
+    dmMutex::HMutex m_Mutex;
+};
 
 MessageQueue* QueueCreate()
 {
-    struct MessageQueue* queue = (struct MessageQueue*)malloc(sizeof(MessageQueue));
+    MessageQueue* queue = new MessageQueue;
     queue->m_Mutex = dmMutex::New();
     return queue;
 }
 
 void QueueDestroy(MessageQueue* queue)
 {
-    dmMutex::Delete(queue->m_Mutex);
-    queue->m_Mutex = 0;
-
-    for(uint32_t i = 0; i != queue->m_Messages.Size(); ++i)
+    for (uint32_t i = 0; i < queue->m_Messages.Size(); ++i)
     {
-        RpcMessage* msg = queue->m_Messages[i];
-        free(msg->bytes);
-        free(msg);
+        free(queue->m_Messages[i].m_Json);
     }
-    queue->m_Messages.SetSize(0);
+    dmMutex::Delete(queue->m_Mutex);
+    delete queue;
 }
 
-void QueuePush(MessageQueue* queue, RpcMessage* message)
+void QueuePush(MessageQueue* queue, uintptr_t generation, const char* json)
 {
+    RpcMessage message = { generation, strdup(json) };
     DM_MUTEX_SCOPED_LOCK(queue->m_Mutex);
     if (queue->m_Messages.Full())
     {
@@ -33,25 +34,16 @@ void QueuePush(MessageQueue* queue, RpcMessage* message)
     queue->m_Messages.Push(message);
 }
 
-void QueueFlush(MessageQueue* queue, HandleRpcMessageFn fn)
+void QueueFlush(MessageQueue* queue, void (*handle)(const RpcMessage&))
 {
-    if (queue->m_Messages.Empty())
-    {
-        return;
-    }
-
-    dmArray<RpcMessage*> tmp;
+    dmArray<RpcMessage> messages;
     {
         DM_MUTEX_SCOPED_LOCK(queue->m_Mutex);
-        tmp.Swap(queue->m_Messages);
+        messages.Swap(queue->m_Messages);
     }
-
-    for(uint32_t i = 0; i != tmp.Size(); ++i)
+    for (uint32_t i = 0; i < messages.Size(); ++i)
     {
-        RpcMessage* msg = tmp[i];
-        fn(msg);
-        free(msg->bytes);
-        free(msg);
+        handle(messages[i]);
+        free(messages[i].m_Json);
     }
 }
-

@@ -2,22 +2,14 @@
 
 #include <dmsdk/sdk.h>
 
-struct RpcMessage {
-    uint64_t room_ref;
-    uint8_t *bytes;
-    uint32_t bytes_length;
-};
-
-struct MessageQueue
+struct RpcMessage
 {
-    dmArray<RpcMessage*>    m_Messages;
-    dmMutex::HMutex         m_Mutex;
+    uintptr_t m_Generation;
+    char* m_Json;
 };
 
-
-typedef void (*HandleRpcMessageFn)(RpcMessage* message);
-
+struct MessageQueue;
 MessageQueue* QueueCreate();
 void QueueDestroy(MessageQueue* queue);
-void QueuePush(MessageQueue* queue, RpcMessage* message);
-void QueueFlush(MessageQueue* queue, HandleRpcMessageFn fn);
+void QueuePush(MessageQueue* queue, uintptr_t generation, const char* json);
+void QueueFlush(MessageQueue* queue, void (*handle)(const RpcMessage&));
