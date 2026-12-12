@@ -216,7 +216,7 @@ int DecodeRoomEvent(lua_State* L)
 {
     size_t size;
     const char* json = luaL_checklstring(L, 1, &size);
-    if (dmScript::JsonToLua(L, json, size) != 1 || !lua_istable(L, -1))
+    if (dmScript::JsonToLua(L, 2, json, size) != 1 || !lua_istable(L, -1))
     {
         return luaL_error(L, "invalid ODIN event");
     }

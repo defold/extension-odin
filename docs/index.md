@@ -14,6 +14,8 @@ This integration is still in development and not ready for production use.
 
 ## Installation
 
+This extension requires Defold 1.14.2 or newer.
+
 To use ODIN Voice in your Defold project, add a version of the ODIN Voice extension to your `game.project` dependencies from the list of available [Releases](https://github.com/defold/extension-odin/releases). Find the version you want, copy the URL to ZIP archive of the release and add it to the project dependencies.
 
 ![](add-dependency.png)
@@ -22,7 +24,7 @@ Select `Project->Fetch Libraries` once you have added the version to `game.proje
 
 Android builds require API level 21 or later.
 
-On Windows, `odin.dll` and `odin_crypto.dll` belong beside the game executable. Defold 1.12.1 and later bundle them automatically. With older versions, copy both files from the matching `odin/lib/x86-win32` or `odin/lib/x86_64-win32` directory after bundling.
+On 64-bit Windows, Defold bundles `odin.dll` and `odin_crypto.dll` beside the game executable.
 
 ## Usage
 

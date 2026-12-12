@@ -14,7 +14,7 @@
 
 #include <dmsdk/sdk.h>
 
-#if defined(DM_PLATFORM_MACOS) || defined(DM_PLATFORM_OSX) || defined(DM_PLATFORM_WINDOWS) || defined(DM_PLATFORM_LINUX) || defined(DM_PLATFORM_ANDROID) || defined(DM_PLATFORM_IOS)
+#if defined(DM_PLATFORM_MACOS) || defined(DM_PLATFORM_WINDOWS) || defined(DM_PLATFORM_LINUX) || defined(DM_PLATFORM_ANDROID) || defined(DM_PLATFORM_IOS)
 
 #include "events.h"
 #include "queue.h"
@@ -108,10 +108,8 @@ static void HandleRpc(const RpcMessage& message)
 
 static int Init(lua_State* L)
 {
-    // Older Defold versions discover a deleted script instance during setup.
-    if (g_Listener && dmScript::IsCallbackValid(g_Listener) && dmScript::SetupCallback(g_Listener))
+    if (dmScript::IsCallbackValid(g_Listener))
     {
-        dmScript::TeardownCallback(g_Listener);
         return Result(L, true);
     }
     luaL_checktype(L, 1, LUA_TFUNCTION);
@@ -129,23 +127,16 @@ static int Init(lua_State* L)
         }
         g_Queue = QueueCreate();
     }
-    lua_State* context = dmScript::GetCallbackLuaContext(listener);
     if (g_Listener)
     {
-        // The pending peer roster belongs to the previous listener's Lua registry.
-        if (g_Room && context != g_L)
-        {
-            FreeRoom();
-        }
         dmScript::DestroyCallback(g_Listener);
     }
     g_Listener = listener;
-    g_L = context;
+    g_L = dmScript::GetCallbackLuaContext(listener);
     return Result(L, true);
 }
 
 // Encode a Lua table on the stack, including empty byte and peer ID arrays.
-// Calling Defold's encoder in its own frame also supports the older SDKs.
 static int EncodeJson(lua_State* L)
 {
     lua_newtable(L);
@@ -153,7 +144,7 @@ static int EncodeJson(lua_State* L)
     lua_setfield(L, -2, "encode_empty_table_as_object");
     char* json = 0;
     size_t size = 0;
-    if (!dmScript::LuaToJson(L, &json, &size))
+    if (!dmScript::LuaToJson(L, 1, 2, &json, &size))
     {
         return luaL_error(L, "could not encode ODIN JSON");
     }
@@ -332,9 +323,9 @@ static dmExtension::Result AppFinalizeODIN(dmExtension::AppParams*)
     return dmExtension::RESULT_OK;
 }
 
-static dmExtension::Result FinalizeODIN(dmExtension::Params* params)
+static dmExtension::Result FinalizeODIN(dmExtension::Params*)
 {
-    if (g_Queue && dmScript::GetMainThread(params->m_L) == g_L)
+    if (g_Queue)
     {
         if (g_Room)
         {
