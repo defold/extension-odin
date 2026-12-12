@@ -21,7 +21,6 @@
 #include "odin.h"
 
 #include <limits.h>
-#include <vector>
 
 static const char* g_OdinServer;
 static const char* g_OdinAccessKey;
@@ -223,8 +222,9 @@ static int CreateRoom(lua_State* L)
         return Result(L, false);
     }
     uint32_t capacity = (uint32_t)(length * 2 + 512);
-    std::vector<char> token(capacity);
-    bool signed_token = CheckOdin(odin_token_generator_sign(generator, claims, token.data(), &capacity), "Signing room token");
+    dmArray<char> token;
+    token.SetCapacity(capacity);
+    bool signed_token = CheckOdin(odin_token_generator_sign(generator, claims, token.Begin(), &capacity), "Signing room token");
     odin_token_generator_free(generator);
     lua_pop(L, 1);
     if (!signed_token)
@@ -243,7 +243,7 @@ static int CreateRoom(lua_State* L)
     OdinRoomEvents events = {};
     events.on_rpc = OnRpc;
     events.user_data = (void*)g_Generation;
-    return Result(L, CheckOdin(odin_room_create(g_OdinServer, token.data(), &events, 0, &g_Room), "Creating room"));
+    return Result(L, CheckOdin(odin_room_create(g_OdinServer, token.Begin(), &events, 0, &g_Room), "Creating room"));
 }
 
 static int CloseRoom(lua_State* L)
