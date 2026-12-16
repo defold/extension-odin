@@ -80,9 +80,7 @@ function final(self)
 end
 
 function on_message(self, message_id, message, sender)
-	if message_id ~= hash("rpc_response") then
-		log(self, message)
-	end
+	log(self, message)
 end
 
 function on_input(self, action_id, action)

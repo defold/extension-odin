@@ -1,6 +1,6 @@
 [project]
 title = ODIN
-version = 0.1
+version = 2.0.0
 dependencies = 
 
 [bootstrap]
@@ -13,11 +13,9 @@ game_binding = /input/game.input_bindingc
 width = 640
 height = 1136
 
-[script]
-shared_state = 1
-
 [library]
 include_dirs = odin
+defold_min_version = 1.14.2
 
 [render]
 clear_color_red = 0.2
@@ -26,4 +24,5 @@ clear_color_blue = 0.2
 
 [physics]
 type = 3D
+use_fixed_timestep = 1
 

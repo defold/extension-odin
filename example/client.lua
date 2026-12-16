@@ -3,8 +3,10 @@ local M = {}
 local subscribers = {}
 
 local function on_event(self, event, data, msgid)
-	if event == "rpc_error" then
-		print("on_event (rpc_error)", event, data, msgid)
+	if event == "NewReconnectToken" then
+		return
+	elseif event == "rpc_error" then
+		print("ODIN error", data.message)
 	else
 		for url,_ in pairs(subscribers) do
 			if go.exists(url) then
@@ -17,7 +19,8 @@ local function on_event(self, event, data, msgid)
 	end
 end
 
-function M.init(cb)
+function M.init()
+	if not odin then return end
 	local ok = odin.init(on_event)
 	if not ok then
 		print("Error while initializing odin")
@@ -35,9 +38,7 @@ function M.unsubscribe(url)
 end
 
 function M.create_room(room_id, user_id)
-	-- https://docs.4players.io/voice/introduction/access-keys#generating-access-keys
-	local access_key = "AdJBwSsjczaDmrEuJvfBXJhAQPw63aWnBRX2WWGQSHc4"
-	return odin.create_room(room_id, user_id, access_key)
+	return odin.create_room(room_id, user_id)
 end
 
 function M.close_room()
