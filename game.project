@@ -24,4 +24,5 @@ clear_color_blue = 0.2
 
 [physics]
 type = 3D
+use_fixed_timestep = 1
 

@@ -8,6 +8,7 @@ local function spawn_player(self, player_nr)
 		[hash("/player")] = {
 			local_player = self.local_player_nr == player_nr,
 			player_nr = player_nr,
+			camera_offset = self.camera_offset,
 		}
 	}
 	local ids = collectionfactory.create("#playerfactory", vmath.vector3(0), nil, properties)
@@ -32,6 +33,8 @@ function init(self)
 
 	self.local_player_nr = nil
 	self.players = {}
+	-- Players spawn at the origin. Keep the original framing across room changes.
+	self.camera_offset = go.get_position("/camera")
 	
 	client.init()
 	client.subscribe(msg.url())

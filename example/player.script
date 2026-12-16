@@ -2,8 +2,9 @@ local client = require("example.client")
 
 go.property("local_player", true)
 go.property("player_nr", 0)
+go.property("camera_offset", vmath.vector3())
 
-local GRAVITY = -1
+local GRAVITY = -60
 local MOVEMENT_SPEED = 5
 local ROTATION_SPEED = 2
 local JUMP_SPEED = 20
@@ -110,6 +111,8 @@ function init(self)
 	self.forward = 0
 
 	self.velocity = vmath.vector3()
+	self.accumulator = 0
+	self.fixed_steps = 0
 
 	-- for resolving physics collisions
 	self.correction = vmath.vector3()
@@ -164,7 +167,7 @@ function final(self)
 	end
 end
 
-function update(self, dt)
+function fixed_update(self, dt)
 	-- rotate model object around the y-axis
 	local rot = go.get_rotation("model")
 	rot = rot * vmath.quat_rotation_y(ROTATION_SPEED * -self.rotation * dt)
@@ -172,25 +175,46 @@ function update(self, dt)
 
 	-- move in direction of facing
 	local dir = vmath.rotate(rot, FORWARD_VECTOR * self.forward * MOVEMENT_SPEED)
-
-	-- set velocity along the flow based on movement direction
-	-- also add gravity if in the air
 	self.velocity.x = dir.x
 	self.velocity.z = dir.z
-	if not self.ground_contact then
-		self.velocity.y = self.velocity.y + GRAVITY
-	end
 
-	-- update position
+	-- Keep floor contacts active even when the player is standing still.
+	physics.wakeup("#collisionobject")
+	self.velocity.y = self.velocity.y + GRAVITY * dt
+
 	local pos = go.get_position()
-	pos = pos + self.velocity * dt
-	go.set_position(pos)
-
-	go.set_position(pos + vmath.vector3(0, 12, -18), "/camera")
+	if self.fixed_steps == 0 then
+		self.frame_start = pos
+	end
+	self.fixed_steps = self.fixed_steps + 1
+	self.fixed_dt = dt
+	self.accumulator = self.accumulator - dt
+	go.set_position(pos + self.velocity * dt)
 
 	-- reset volatile variables
 	self.correction = vmath.vector3()
 	self.ground_contact = false
+end
+
+function late_update(self, dt)
+	-- A frame can span several steps. Measure movement after collision corrections.
+	local pos = go.get_position()
+	if self.fixed_steps > 0 then
+		self.step_delta = (pos - self.frame_start) / self.fixed_steps
+		self.fixed_steps = 0
+	end
+
+	-- Interpolate the model and camera together without moving the collision object.
+	self.accumulator = self.accumulator + dt
+	if self.step_delta then
+		self.accumulator = math.max(0, math.min(self.accumulator, self.fixed_dt))
+		local offset = self.step_delta * (self.accumulator / self.fixed_dt - 1)
+		go.set_position(offset, "model")
+		pos = pos + offset
+	end
+	if self.local_player then
+		go.set_position(pos + self.camera_offset, "/camera")
+	end
 end
 
 function on_message(self, message_id, message, sender)
